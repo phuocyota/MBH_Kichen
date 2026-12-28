@@ -131,11 +131,11 @@ function AppLayout() {
 
       <aside
         className={[
-          "fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-gradient-to-b from-blue-950 via-blue-800 to-sky-500 px-3 py-4 text-white shadow-2xl shadow-blue-950/20 transition-all duration-300",
+          "fixed inset-y-0 left-0 z-30 flex safe-sidebar flex-col bg-gradient-to-b from-blue-950 via-blue-800 to-sky-500 text-white shadow-2xl shadow-blue-950/20 transition-all duration-300",
           isMobileSidebarOpen
             ? "translate-x-0"
             : "-translate-x-full lg:translate-x-0",
-          isCollapsed ? "lg:w-20" : "lg:w-64",
+          isCollapsed ? "lg:[--sidebar:5rem]" : "",
         ].join(" ")}
       >
         <div className="flex items-center gap-3 px-2 pb-5">
@@ -301,15 +301,11 @@ function AppLayout() {
       <div
         className={[
           "min-h-screen transition-all duration-300",
-          isCollapsed ? "lg:pl-20" : "lg:pl-64",
+          "safe-workspace",
+          isCollapsed ? "lg:[--sidebar:5rem]" : "",
         ].join(" ")}
       >
-        <header
-          className={[
-            "fixed left-0 right-0 top-0 z-20 h-16 border-b border-blue-100 bg-white/95 shadow-sm shadow-blue-950/5 backdrop-blur transition-all duration-300 sm:h-20",
-            isCollapsed ? "lg:left-20" : "lg:left-64",
-          ].join(" ")}
-        >
+        <header className="fixed right-0 top-0 z-20 safe-header border-b border-blue-100 bg-white/95 shadow-sm shadow-blue-950/5 backdrop-blur transition-all duration-300">
           <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3 sm:gap-4">
               <button
@@ -381,14 +377,14 @@ function AppLayout() {
           </div>
         </header>
 
-        <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-50 px-4 pb-6 pt-24 sm:px-6 sm:pb-8 sm:pt-28 lg:px-8">
+        <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-50 safe-main">
           <Outlet />
         </main>
       </div>
 
       {showLogoutDialog ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 px-4">
-          <section className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl shadow-slate-950/25">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 safe-overlay">
+          <section className="w-full max-w-md max-h-full [@media(max-height:24rem)]:overflow-y-auto rounded-xl bg-white p-6 shadow-2xl shadow-slate-950/25">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-xl font-bold tracking-normal text-slate-950">
@@ -428,12 +424,12 @@ function AppLayout() {
       ) : null}
 
       {toastMessage ? (
-        <div className="fixed right-4 top-20 z-50 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-2xl shadow-blue-950/15 sm:right-6 sm:top-24">
+        <div className="fixed safe-toast z-50 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-2xl shadow-blue-950/15">
           <div className="flex items-center gap-3">
             <div className="grid size-8 place-items-center rounded-full bg-blue-600 text-white">
               <UserRound size={17} aria-hidden="true" />
             </div>
-            <div>
+            <div className="safe-toast-text">
               <p>{toastMessage}</p>
               <p className="mt-0.5 text-xs font-medium text-slate-500">
                 {currentStaff.role} - {currentStaff.station}

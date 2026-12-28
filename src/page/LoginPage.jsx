@@ -38,7 +38,7 @@ function LoginPage() {
 
   return (
     <main
-      className="relative grid min-h-screen place-items-center bg-cover bg-center px-4 py-8"
+      className="relative grid safe-page min-h-dvh place-items-center bg-cover bg-center [--space-x:1rem] [--space-y:2rem]"
       style={{ backgroundImage: `url(${backgroundImage})` }}
     >
       <div className="absolute inset-0 bg-white/20" aria-hidden="true" />

@@ -8,3 +8,92 @@ body {
 * {
   box-sizing: border-box;
 }
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --sidebar: 16rem;
+}
+
+.safe-page {
+  padding: calc(var(--space-y) + var(--safe-top)) calc(var(--space-x) + var(--safe-right))
+    calc(var(--space-y) + var(--safe-bottom)) calc(var(--space-x) + var(--safe-left));
+}
+
+.safe-sidebar {
+  width: calc(var(--sidebar) + var(--safe-left));
+  padding: calc(1rem + var(--safe-top)) .75rem calc(1rem + var(--safe-bottom))
+    calc(.75rem + var(--safe-left));
+}
+
+.safe-workspace {
+  --header-height: calc(4rem + var(--safe-top));
+  --content-left: var(--safe-left);
+
+  @variant sm {
+    --header-height: calc(5rem + var(--safe-top));
+  }
+
+  /* The persistent sidebar already includes the left inset. */
+  @variant lg {
+    --content-left: 0px;
+    --offset: calc(var(--sidebar) + var(--safe-left));
+    padding-left: var(--offset);
+  }
+}
+
+.safe-header {
+  left: var(--offset, 0px);
+  height: var(--header-height);
+  padding: var(--safe-top) var(--safe-right) 0 var(--content-left);
+}
+
+.safe-main {
+  --gutter: 1rem;
+  --bottom: 1.5rem;
+  padding: calc(var(--header-height) + 2rem) calc(var(--gutter) + var(--safe-right))
+    calc(var(--bottom) + var(--safe-bottom)) calc(var(--gutter) + var(--content-left));
+
+  @variant sm {
+    --gutter: 1.5rem;
+    --bottom: 2rem;
+  }
+
+  @variant lg {
+    --gutter: 2rem;
+  }
+}
+
+.safe-overlay {
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(var(--overlay-y, 0px), var(--safe-top)) max(1rem, var(--safe-right))
+    max(var(--overlay-y, 0px), var(--safe-bottom)) max(1rem, var(--safe-left));
+}
+
+.safe-form {
+  max-height: calc(92dvh - var(--safe-top) - var(--safe-bottom));
+}
+
+.safe-toast {
+  --top: calc(5rem + var(--safe-top));
+  --right: calc(1rem + var(--safe-right));
+  top: var(--top);
+  right: var(--right);
+  max-width: calc(100% - var(--right) - var(--safe-left));
+  --available: calc(100dvh - var(--top) - var(--safe-bottom));
+  max-height: var(--available);
+
+  @variant sm {
+    --top: calc(6rem + var(--safe-top));
+    --right: calc(1.5rem + var(--safe-right));
+  }
+}
+
+.safe-toast-text {
+  /* Keep the toast padding and border outside the scrollable text. */
+  max-height: calc(var(--available) - 1.5rem - 2px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

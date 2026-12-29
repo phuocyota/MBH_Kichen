@@ -5,6 +5,7 @@ import {
   FileText,
   FlaskConical,
   Home,
+  QrCode,
   Utensils,
 } from 'lucide-react'
 
@@ -44,6 +45,11 @@ export const navigationItems = [
       { label: 'Hủy món', path: '/dashboard/inventory/cancel' },
       { label: 'Lịch sử', path: '/dashboard/samples/history' },
     ],
+  },
+  {
+    label: 'In tem / Mã QR',
+    path: '/dashboard/barcode-print',
+    icon: QrCode,
   },
   {
     label: 'Báo cáo',

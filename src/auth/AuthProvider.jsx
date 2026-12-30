@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import http, { AUTH_KEY, readSession } from '../api/httpClient'
+import { loginZalo } from '../api/zaloAuth'
 import { AuthContext, useAuth } from './authContext'
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession)
@@ -21,6 +22,12 @@ export function AuthProvider({ children }) {
       `/auth/login/${role === 'KITCHEN' ? 'kitchen' : 'admin'}`,
       { email, password },
     )
+    saveSession(data)
+  }
+  async function loginWithZalo(userId) {
+    saveSession(await loginZalo(userId))
+  }
+  function saveSession(data) {
     if (
       !['KITCHEN', 'HEAD_CHEF', 'MANAGER', 'ADMIN'].includes(data?.userType) ||
       !data.accessToken
@@ -50,6 +57,7 @@ export function AuthProvider({ children }) {
         branchId,
         selectBranch,
         login,
+        loginWithZalo,
         logout,
         manager: ['ADMIN', 'MANAGER'].includes(session?.userType),
       }}

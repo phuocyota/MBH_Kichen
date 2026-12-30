@@ -1,14 +1,34 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import backgroundImage from '../assets/Image/can-tin-so.png'
 import logoImage from '../assets/Image/logo5.jpg'
+import { getZaloAccounts, linkZalo, unlinkZalo } from '../api/zaloAuth'
 import { LOGIN_TOAST_KEY } from '../auth/authContext'
 import { useAuth } from '../auth/authContext'
 
+function AccountAvatar({ avatar }) {
+  const [failed, setFailed] = useState(false)
+  if (!avatar || failed)
+    return <UserRound className="size-10 shrink-0 rounded-full bg-blue-100 p-2 text-blue-600" aria-hidden="true" />
+
+  const origin = new URL(import.meta.env.VITE_API_URL, window.location.origin).origin
+  return (
+    <img
+      src={/^https?:\/\//i.test(avatar) ? avatar : `${origin}/${avatar.replace(/^\//, '')}`}
+      alt=""
+      className="size-10 shrink-0 rounded-full object-cover"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
 function LoginPage() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, loginWithZalo } = useAuth()
+  const inMiniApp = window.parent !== window
+  const [accounts, setAccounts] = useState([])
+  const [remember, setRemember] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formValue, setFormValue] = useState({
     email: '',
@@ -16,6 +36,18 @@ function LoginPage() {
   })
   const [errorMessage, setErrorMessage] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+
+  useEffect(() => {
+    if (!inMiniApp) return
+    const controller = new AbortController()
+    getZaloAccounts(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted && Array.isArray(items))
+          setAccounts(items.filter((item) => item?.userId != null))
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [inMiniApp])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -27,13 +59,55 @@ function LoginPage() {
     setErrorMessage('')
   }
 
+  function finishLogin() {
+    sessionStorage.setItem(LOGIN_TOAST_KEY, 'Đăng nhập thành công')
+    navigate('/dashboard')
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
-    if(busy) return
-    setBusy(true);setErrorMessage('')
-    try { await login(formValue.email,formValue.password,'KITCHEN'); sessionStorage.setItem(LOGIN_TOAST_KEY,'Đăng nhập thành công');navigate('/dashboard') }
-    catch(error) { setErrorMessage(error.message) }
-    finally {setBusy(false)}
+    if (busy) return
+    setBusy(true)
+    setErrorMessage('')
+    const { email, password } = formValue
+    try {
+      await login(email, password, 'KITCHEN')
+      if (inMiniApp && remember) await linkZalo(email, password)
+      finishLogin()
+    } catch (error) {
+      setErrorMessage(error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleZaloLogin(userId) {
+    if (busy) return
+    setBusy(true)
+    setErrorMessage('')
+    try {
+      await loginWithZalo(userId)
+      finishLogin()
+    } catch {
+      setErrorMessage('Không thể đăng nhập bằng Zalo')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUnlink({ userId, fullName }) {
+    if (busy || !window.confirm(`Gỡ liên kết Zalo của ${fullName}?`)) return
+    setBusy(true)
+    setErrorMessage('')
+    try {
+      const result = await unlinkZalo(userId)
+      if (result?.linked !== false) throw new Error()
+      setAccounts((items) => items.filter((item) => item.userId !== userId))
+    } catch {
+      setErrorMessage('Không thể gỡ liên kết Zalo')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -54,6 +128,36 @@ function LoginPage() {
             Đăng nhập hệ thống nhân viên bếp
           </h1>
         </div>
+
+        {accounts.length > 0 && (
+          <section className="mt-6 space-y-2">
+            <h2 className="text-sm font-semibold text-slate-700">Tiếp tục với Zalo</h2>
+            {accounts.map((account) => (
+              <div key={account.userId} className="flex items-center rounded-lg bg-blue-50">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleZaloLogin(account.userId)}
+                  className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left disabled:opacity-60"
+                >
+                  <AccountAvatar avatar={account.avatar} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-blue-800">{account.fullName}</span>
+                    <span className="block truncate text-xs text-slate-600">{account.email}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleUnlink(account)}
+                  className="p-3 text-sm text-slate-600 hover:text-red-600 disabled:opacity-60"
+                >
+                  Gỡ
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
 
         <form className="mt-9 space-y-6" onSubmit={handleSubmit}>
           <div>
@@ -102,6 +206,21 @@ function LoginPage() {
               )}
             </button>
           </label>
+
+          {inMiniApp && (
+            <div>
+              <label className="flex items-center gap-2 text-sm text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  disabled={busy}
+                  onChange={(event) => setRemember(event.target.checked)}
+                />
+                Lần sau đăng nhập bằng Zalo
+              </label>
+              <p className="mt-1 pl-5 text-xs text-slate-500">Chỉ bật khi đây là Zalo của riêng bạn</p>
+            </div>
+          )}
 
           <div className="flex justify-end">
             <a
